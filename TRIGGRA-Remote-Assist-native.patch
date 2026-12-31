@@ -1,0 +1,99 @@
+--- a/src/common.rs
++++ b/src/common.rs
+@@ -129,6 +129,14 @@
+ }
+ 
+ pub fn global_init() -> bool {
++    #[cfg(any(target_os = "windows", target_os = "macos"))]
++    {
++        // Attended support defaults; existing user security settings remain respected.
++        let mut defaults = config::DEFAULT_SETTINGS.write().unwrap();
++        defaults.insert("approve-mode".to_owned(), "click".to_owned());
++        defaults.insert("allow-auto-disconnect".to_owned(), "N".to_owned());
++        defaults.insert("allow-logon-screen-password".to_owned(), "N".to_owned());
++    }
+     init_sodium();
+     #[cfg(all(target_os = "linux", feature = "drm"))]
+     crate::platform::linux::dispatch_wayland_display_probe();
+--- a/flutter/lib/desktop/pages/desktop_home_page.dart
++++ b/flutter/lib/desktop/pages/desktop_home_page.dart
+@@ -85,9 +85,33 @@
+           alignment: Alignment.center,
+           child: loadPowered(context),
+         ),
+-      Align(
+-        alignment: Alignment.center,
+-        child: loadLogo(),
++      Padding(
++        padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
++        child: Container(
++          width: double.infinity,
++          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
++          decoration: BoxDecoration(
++            color: const Color(0xFF101823),
++            borderRadius: BorderRadius.circular(12),
++            border: Border.all(color: const Color(0xFF334759)),
++          ),
++          child: const Column(
++            children: [
++              Icon(Icons.support_agent, color: Color(0xFF42EA9B), size: 30),
++              SizedBox(height: 6),
++              Text('TRIGGRA',
++                  style: TextStyle(
++                      color: Color(0xFF42EA9B),
++                      fontSize: 18,
++                      fontWeight: FontWeight.bold)),
++              Text('Remote Assist',
++                  style: TextStyle(color: Colors.white, fontSize: 15)),
++              SizedBox(height: 5),
++              Text('Powered by RustDesk',
++                  style: TextStyle(color: Color(0xFFB4C5D4), fontSize: 10)),
++            ],
++          ),
++        ),
+       ),
+       buildTip(context),
+       if (!isOutgoingOnly) buildIDBoard(context),
+--- a/flutter/lib/common.dart
++++ b/flutter/lib/common.dart
+@@ -3061,7 +3061,9 @@
+ }
+ 
+ String getWindowName({WindowType? overrideType}) {
+-  final name = bind.mainGetAppNameSync();
++  final name = (isWindows || isMacOS)
++      ? 'TRIGGRA Remote Assist'
++      : bind.mainGetAppNameSync();
+   switch (overrideType ?? kWindowType) {
+     case WindowType.Main:
+       return name;
+--- a/flutter/lib/main.dart
++++ b/flutter/lib/main.dart
+@@ -497,7 +497,9 @@
+           debugShowCheckedModeBanner: false,
+           title: isWeb
+               ? '${bind.mainGetAppNameSync()} Web Client V2 (Preview)'
+-              : bind.mainGetAppNameSync(),
++              : (isWindows || isMacOS)
++                  ? 'TRIGGRA Remote Assist'
++                  : bind.mainGetAppNameSync(),
+           theme: MyTheme.lightTheme,
+           darkTheme: MyTheme.darkTheme,
+           themeMode: MyTheme.currentThemeMode(),
+--- a/flutter/windows/runner/Runner.rc
++++ b/flutter/windows/runner/Runner.rc
+@@ -90,12 +90,12 @@
+         BLOCK "040904e4"
+         BEGIN
+             VALUE "CompanyName", "Purslane Tech Pte. Ltd." "\0"
+-            VALUE "FileDescription", "RustDesk Remote Desktop" "\0"
++            VALUE "FileDescription", "TRIGGRA Remote Assist (based on RustDesk)" "\0"
+             VALUE "FileVersion", VERSION_AS_STRING "\0"
+             VALUE "InternalName", "rustdesk" "\0"
+             VALUE "LegalCopyright", "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved." "\0"
+             VALUE "OriginalFilename", "rustdesk.exe" "\0"
+-            VALUE "ProductName", "RustDesk" "\0"
++            VALUE "ProductName", "TRIGGRA Remote Assist" "\0"
+             VALUE "ProductVersion", VERSION_AS_STRING "\0"
+         END
+     END
