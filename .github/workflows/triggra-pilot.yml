@@ -1,0 +1,19 @@
+name: TRIGGRA Remote Assist Pilot
+on:
+  workflow_dispatch:
+    inputs:
+      build_macos:
+        description: Also build both macOS architectures
+        required: false
+        default: false
+        type: boolean
+permissions:
+  contents: read
+jobs:
+  desktop:
+    uses: ./.github/workflows/triggra-desktop-build.yml
+    with:
+      upload-artifact: true
+      upload-tag: pilot
+      publish-update-metadata: false
+      build-macos: ${{ inputs.build_macos }}
