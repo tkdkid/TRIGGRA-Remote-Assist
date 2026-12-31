@@ -50,10 +50,19 @@ jobs:
           submodules: recursive
 
       - name: Install prerequisites
+        timeout-minutes: 20
+        shell: bash
         run: |
-          sudo apt-get install ca-certificates -y
-          sudo apt-get update -y
-          sudo apt-get install -y \
+          # Avoid an unresponsive Azure Ubuntu mirror. Keep normal APT
+          # signature verification and use Canonical's official HTTPS archive.
+          if [[ -f /etc/apt/sources.list ]]; then
+            sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list
+          fi
+          sudo find /etc/apt/sources.list.d -maxdepth 1 -type f \( -name '*.list' -o -name '*.sources' \) -exec sed -i 's|http://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' {} +
+          apt_opts=(-o Acquire::Retries=2 -o Acquire::http::Timeout=25 -o Acquire::https::Timeout=25)
+          sudo apt-get "${apt_opts[@]}" -o APT::Update::Error-Mode=any update
+          sudo apt-get "${apt_opts[@]}" install -y \
+            ca-certificates \
             clang \
             cmake \
             curl \
