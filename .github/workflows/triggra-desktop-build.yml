@@ -196,17 +196,35 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
-      - name: Install flutter
+      - name: Install Flutter SDK on Windows
         id: flutter
-        # arm64 builds with FLUTTER_WINDOWS_ARM_VERSION (>=3.44); x64 stays on FLUTTER_VERSION.
-        # subosito only ships an x64 Windows SDK (Flutter's release manifest lists x64 only),
-        # so it installs x64 on both arches. The arm64 runner re-bootstraps Dart to arm64 in
-        # the next step.
-        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225  # v2.12.0; https://github.com/subosito/flutter-action/issues/277
-        with:
-          channel: "stable"
-          flutter-version: ${{ matrix.job.arch == 'aarch64' && env.FLUTTER_WINDOWS_ARM_VERSION || env.FLUTTER_VERSION }}
-          architecture: x64
+        shell: pwsh
+        run: |
+          # Avoid the older Flutter action's dependency on unzip.exe in Git Bash.
+          # Use the official stable release manifest and verify the archive before extracting.
+          $version = if ('${{ matrix.job.arch }}' -eq 'aarch64') { $env:FLUTTER_WINDOWS_ARM_VERSION } else { $env:FLUTTER_VERSION }
+          $manifest = Invoke-RestMethod 'https://storage.googleapis.com/flutter_infra_release/flutter/releases/releases_windows.json'
+          $release = $manifest.releases | Where-Object { $_.version -eq $version -and $_.channel -eq 'stable' -and ($null -eq $_.dart_sdk_arch -or $_.dart_sdk_arch -eq 'x64') } | Select-Object -First 1
+          if (-not $release -or $release.sha256 -notmatch '^[0-9a-fA-F]{64}$') { throw "Missing verified Flutter release metadata for $version" }
+          $archive = Join-Path $env:RUNNER_TEMP "flutter-$version.zip"
+          $sdkParent = Join-Path $env:RUNNER_TOOL_CACHE 'flutter'
+          $sdkRoot = Join-Path $sdkParent "stable-$version-x64"
+          $extract = Join-Path $env:RUNNER_TEMP "flutter-sdk-$version"
+          New-Item -ItemType Directory -Force -Path $sdkParent, $extract | Out-Null
+          $uri = "$($manifest.base_url)/$($release.archive)"
+          Invoke-WebRequest -Uri $uri -OutFile $archive
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $release.sha256) { throw "Flutter SDK archive SHA-256 mismatch" }
+          Expand-Archive -LiteralPath $archive -DestinationPath $extract -Force
+          $extractedSdk = Join-Path $extract 'flutter'
+          if (-not (Test-Path (Join-Path $extractedSdk 'bin\flutter.bat'))) { throw 'Flutter SDK extraction did not produce flutter.bat' }
+          if (Test-Path $sdkRoot) { throw "Flutter SDK destination already exists: $sdkRoot" }
+          Move-Item -LiteralPath $extractedSdk -Destination $sdkRoot
+          "FLUTTER_ROOT=$sdkRoot" >> $env:GITHUB_ENV
+          "PUB_CACHE=$sdkRoot/.pub-cache" >> $env:GITHUB_ENV
+          "$sdkRoot\bin" >> $env:GITHUB_PATH
+          "CACHE-PATH=$sdkRoot" >> $env:GITHUB_OUTPUT
+          & "$sdkRoot\bin\flutter.bat" --version
+          if ($LASTEXITCODE -ne 0) { throw "Flutter SDK failed initial version check" }
 
       - name: Force arm64 Dart SDK + engine
         # The x64 SDK subosito installs bundles an x64 Dart with a matching engine-dart-sdk.stamp,
@@ -252,7 +270,7 @@ jobs:
           # The `main` release is re-uploaded in place: a new engine needs its hash here.
           if ((Get-FileHash windows-x64-release.zip -Algorithm SHA256).Hash -ne 'ec8cabf36ee4ff24c8d98de25b00e70781eb03876265aee84d0fe554a110036e') { throw 'windows-x64-release.zip: SHA-256 mismatch' }
           Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
-          mv -Force windows-x64-release/*  C:/hostedtoolcache/windows/flutter/stable-${{ env.FLUTTER_VERSION }}-x64/bin/cache/artifacts/engine/windows-x64-release/
+          Move-Item -Force windows-x64-release/* (Join-Path $env:FLUTTER_ROOT 'bin/cache/artifacts/engine/windows-x64-release/')
 
       - name: Patch flutter
         # x64 stays on Flutter 3.24.5, which needs the dropdown filter patch.
@@ -507,6 +525,16 @@ jobs:
           mv $msi.FullName ../../SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
           sha256sum ../../SignOutput/rustdesk-*.msi
 
+      - name: Upload unsigned Windows pilot installers
+        if: env.UPLOAD_ARTIFACT == 'true' && env.PUBLISH_UPDATE_METADATA == 'false'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: triggra-remote-assist-pilot-windows-${{ matrix.job.arch }}-unsigned
+          path: |
+            ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
+            ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
+          if-no-files-found: error
+
       - name: Build pre-built MSI template
         # Two things this works around: preprocess.py rewrites res/msi in place, so the
         # tree is reset around this second variant; and it locates the app as
@@ -525,7 +553,7 @@ jobs:
         # Building the arm64 template on the native arm64 runner makes the ARM
         # package available: the build agents are x64 and cannot run
         # preprocess.py against an ARM exe.
-        if: env.UPLOAD_ARTIFACT == 'true'
+        if: env.UPLOAD_ARTIFACT == 'true' && env.PUBLISH_UPDATE_METADATA == 'true'
         run: |
           git checkout -- res/msi
           cp -r ./rustdesk ./rustdesk-msi-template
@@ -549,7 +577,7 @@ jobs:
           rm -r -fo ./rustdesk-msi-template
 
       - name: Upload unsigned msi template
-        if: env.UPLOAD_ARTIFACT == 'true'
+        if: env.UPLOAD_ARTIFACT == 'true' && env.PUBLISH_UPDATE_METADATA == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: rustdesk-unsigned-msi-template-${{ matrix.job.arch }}
