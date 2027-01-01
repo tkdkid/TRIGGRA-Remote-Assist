@@ -687,14 +687,33 @@ jobs:
           popd
 
       - name: Install build runtime
+        timeout-minutes: 20
+        shell: bash
         run: |
-          brew install llvm create-dmg
-          # pkg-config is handled in a separate step, because it may be already installed by `macos-latest`(14.7.1) runner
-          if command -v pkg-config &>/dev/null; then
-              echo "pkg-config is already installed"
+          # Prefer the runner's existing Xcode/LLVM toolchain rather than compiling
+          # the entire current Homebrew LLVM and its Python dependencies from source.
+          xcode_clang="$(xcrun --find clang)"
+          xcode_lib="$(dirname "$(dirname "$xcode_clang")")/lib"
+          brew_lib="$(brew --prefix llvm)/lib"
+          if [ -f "$xcode_lib/libclang.dylib" ]; then
+            clang_lib="$xcode_lib"
+          elif [ -f "$brew_lib/libclang.dylib" ]; then
+            clang_lib="$brew_lib"
           else
-              brew install pkg-config
+            echo "::error::No existing libclang.dylib found on the macOS runner"
+            exit 1
           fi
+          echo "LIBCLANG_PATH=$clang_lib" >> "$GITHUB_ENV"
+          "$xcode_clang" --version
+          file "$clang_lib/libclang.dylib"
+          if ! command -v create-dmg >/dev/null; then
+            brew install create-dmg
+          fi
+          if ! command -v pkg-config >/dev/null; then
+            brew install pkg-config
+          fi
+          command -v create-dmg
+          pkg-config --version
 
       - name: Install NASM
         run: |
