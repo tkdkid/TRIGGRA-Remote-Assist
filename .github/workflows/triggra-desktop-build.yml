@@ -203,7 +203,7 @@ jobs:
           # Avoid the older Flutter action's dependency on unzip.exe in Git Bash.
           # Use the official stable release manifest and verify the archive before extracting.
           $version = if ('${{ matrix.job.arch }}' -eq 'aarch64') { $env:FLUTTER_WINDOWS_ARM_VERSION } else { $env:FLUTTER_VERSION }
-          $manifest = Invoke-RestMethod 'https://storage.googleapis.com/flutter_infra_release/flutter/releases/releases_windows.json'
+          $manifest = Invoke-RestMethod 'https://storage.googleapis.com/flutter_infra_release/releases/releases_windows.json'
           $release = $manifest.releases | Where-Object { $_.version -eq $version -and $_.channel -eq 'stable' -and ($null -eq $_.dart_sdk_arch -or $_.dart_sdk_arch -eq 'x64') } | Select-Object -First 1
           if (-not $release -or $release.sha256 -notmatch '^[0-9a-fA-F]{64}$') { throw "Missing verified Flutter release metadata for $version" }
           $archive = Join-Path $env:RUNNER_TEMP "flutter-$version.zip"
