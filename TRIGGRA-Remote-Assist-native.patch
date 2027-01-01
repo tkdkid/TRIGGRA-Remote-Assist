@@ -1,6 +1,6 @@
 --- a/src/common.rs
 +++ b/src/common.rs
-@@ -129,6 +129,14 @@
+@@ -129,6 +129,19 @@
  }
  
  pub fn global_init() -> bool {
@@ -11,6 +11,11 @@
 +        defaults.insert("approve-mode".to_owned(), "click".to_owned());
 +        defaults.insert("allow-auto-disconnect".to_owned(), "N".to_owned());
 +        defaults.insert("allow-logon-screen-password".to_owned(), "N".to_owned());
++        drop(defaults);
++        // New peer sessions use fit-to-window and direct monitor controls.
++        let mut display_defaults = config::DEFAULT_DISPLAY_SETTINGS.write().unwrap();
++        display_defaults.insert("view_style".to_owned(), "adaptive".to_owned());
++        display_defaults.insert("show_monitors_toolbar".to_owned(), "Y".to_owned());
 +    }
      init_sodium();
      #[cfg(all(target_os = "linux", feature = "drm"))]
@@ -43,7 +48,7 @@
 +                      color: Color(0xFF42EA9B),
 +                      fontSize: 18,
 +                      fontWeight: FontWeight.bold)),
-+              Text('Remote Assist',
++              Text('Remote Assist 0.1.01',
 +                  style: TextStyle(color: Colors.white, fontSize: 15)),
 +              SizedBox(height: 5),
 +              Text('Powered by RustDesk',
@@ -97,3 +102,64 @@
              VALUE "ProductVersion", VERSION_AS_STRING "\0"
          END
      END
+--- a/flutter/lib/desktop/widgets/remote_toolbar.dart
++++ b/flutter/lib/desktop/widgets/remote_toolbar.dart
+@@ -1111,9 +1111,24 @@
+         menuChildrenGetter: (_) => [buildMonitorSubmenuWidget(context)]);
+   }
+ 
+-  Widget buildMultiMonitorMenu(BuildContext context) {
+-    return Row(children: buildMonitorList(context, true));
+-  }
++  Widget buildMultiMonitorMenu(BuildContext context) {
++    // Keep the toolbar usable on workstations with many displays.
++    if (ffi.ffiModel.pi.displays.length > 4) {
++      return Obx(() => buildMonitorMenu(context));
++    }
++    return Row(children: [
++      ...buildMonitorList(context, true),
++      if (supportIndividualWindows)
++        _IconSubmenuButton(
++          tooltip: 'Show displays as individual windows',
++          icon: const Icon(Icons.more_horiz, color: Colors.white),
++          color: _ToolbarTheme.blueColor,
++          hoverColor: _ToolbarTheme.hoverBlueColor,
++          ffi: ffi,
++          menuChildrenGetter: (_) => [chooseDisplayBehavior()],
++        ),
++    ]);
++  }
+ 
+   Widget buildMonitorSubmenuWidget(BuildContext context) {
+     return Column(
+@@ -1167,11 +1182,9 @@
+                 width, Colors.white, _ToolbarTheme.blueColor);
+           }
+           return _IconMenuButton(
+-            tooltip: isMulti
+-                ? ''
+-                : isAllMonitors
+-                    ? 'All monitors'
+-                    : '#{${i + 1}} monitor',
++            tooltip: isAllMonitors
++                ? 'All monitors'
++                : '#{${i + 1}} monitor',
+             hMargin: isMulti ? null : 6,
+             vMargin: isMulti ? null : 12,
+             topLevel: false,
+--- a/flutter/lib/desktop/pages/desktop_setting_page.dart
++++ b/flutter/lib/desktop/pages/desktop_setting_page.dart
+@@ -2290,7 +2290,12 @@
+     onChanged(bool b) async {
+       await setOtherDefaultSettingOption(
+         key,
+-        b ? 'Y' : (key == kOptionEnableFileCopyPaste ? 'N' : defaultOptionNo),
++        b
++            ? 'Y'
++            : (key == kOptionEnableFileCopyPaste ||
++                    key == kKeyShowMonitorsToolbar
++                ? 'N'
++                : defaultOptionNo),
+       );
+       setState(() {});
+     }
