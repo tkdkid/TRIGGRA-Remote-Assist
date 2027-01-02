@@ -32,6 +32,20 @@ The included two desktop workflow files are an untested adaptation of the pinned
 5. Repeat on Intel and Apple Silicon macOS with appropriate user-granted OS permissions.
 6. Test dedicated app identity, signed installation, update/uninstall, and verify security before wider release.
 
+## macOS installation and packaging (0.1.01 and later)
+
+[Read the macOS installation and permissions guide](TRIGGRA-macOS-Installation.txt). This guide applies to Intel (x86_64) and Apple Silicon (arm64). It includes the Device Control & Data Access permission confirmed to resolve incoming Windows-to-Mac mouse and keyboard control in the Apple Silicon 0.1.01 pilot.
+
+Both macOS matrix targets embed the same `macOS Installation Guide.txt` in the DMG, and the packaging job checks it against the repository guide before upload or signing. Keep the guide in the final image during any separate local signing operation: after staging the app and Applications link, copy `TRIGGRA-macOS-Installation.txt` into the DMG staging directory with the exact filename `macOS Installation Guide.txt`. After creating the final DMG, run:
+
+```bash
+bash .github/scripts/verify-macos-dmg-guide.sh "/path/to/final.dmg" TRIGGRA-macOS-Installation.txt
+```
+
+Perform that verification before signing/notarising and again on the final stapled image. Do not alter a previously signed DMG to insert the guide: any revised image must be signed, notarised, stapled and verified again. Keep signed pilot downloads private; do not pass signing secrets to the public fork or enable public release/update publishing.
+
+The owner confirmed bidirectional control between Windows and the signed Apple Silicon 0.1.01 Mac pilot on 2 January 2027 after authorising Device Control & Data Access. Intel runtime and other cross-platform/network combinations remain pending. No existing TRIGGRA Kick/Twitch packaging or settings are involved.
+
 ## Licence
 Retain the AGPL-3.0 licence and all upstream copyright notices; provide corresponding source for any modified distributed binaries as required by the licence. The patch is intended as an AGPL-3.0 modification; no third-party signing keys or paid custom-client generator features are used.
 

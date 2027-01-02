@@ -1,0 +1,102 @@
+TRIGGRA REMOTE ASSIST
+macOS installation and permissions guide
+Intel and Apple Silicon
+
+1. Choose the correct installer
+- Apple Silicon (M-series): arm64 DMG.
+- Intel Mac: x86_64 DMG.
+- If unsure, open Apple menu > About This Mac and check Chip or Processor.
+- Use the signed and notarised pilot DMG supplied by Seaton Software. Unsigned
+  CI artifacts are development inputs, not end-user installers.
+
+2. Install the application
+- Check that you do not already have a separate RustDesk installation. This
+  pilot retains some RustDesk internal application names and settings paths,
+  so it must not overwrite or coexist with ordinary RustDesk.
+- Open the DMG and drag the application into Applications. Launch that copy,
+  rather than running it from the mounted disk image.
+- In Finder and macOS permission lists the pilot may appear as RustDesk,
+  RustDesk.app or TRIGGRA Remote Assist. The signed 0.1.01 pilot has the bundle
+  identifier com.seatonsoftware.triggra.remoteassist.
+- Leave the existing TRIGGRA Kick and Twitch application, its settings,
+  certificates and permissions unchanged.
+- If Gatekeeper blocks the signed app, stop and report the warning. Do not
+  disable Gatekeeper or bypass security checks.
+
+3. macOS permissions for receiving remote support
+The local Mac user must authorise these permissions. Approve only the newly
+installed Remote Assist application. No permission is granted automatically.
+
+A. Screen Recording / Screen & System Audio Recording
+   Required to make the Mac desktop visible to the remote support operator.
+   Open Apple menu > System Settings > Privacy & Security. Select the relevant
+   recording category and add or enable Remote Assist (RustDesk.app).
+   Enable audio only if needed for the attended session.
+
+B. Device Control and Data Access / Accessibility
+   Required for remote mouse and keyboard input. Screen sharing may still
+   work while mouse clicks and keyboard input are blocked.
+
+   On macOS versions with Device Control & Data Access, open:
+   System Settings > Privacy & Security > Device Control & Data Access
+   and allow the installed Remote Assist / RustDesk application.
+
+   On earlier macOS versions, use:
+   System Settings > Privacy & Security > Accessibility.
+
+   On macOS Monterey, use System Preferences > Security & Privacy > Privacy
+   and select Accessibility and Screen Recording as appropriate.
+
+   Newer macOS versions may label the control category System & App
+   Protection Override. Use only app-specific permissions offered for the
+   intended attended test. Do not select an option that bypasses system-wide
+   protections. If the required control cannot be authorised without a broad
+   override, stop and contact support; that configuration has not been tested.
+
+C. Input Monitoring (only when needed)
+   If mouse or keyboard input remains unreliable after the control permission
+   is granted, review Privacy & Security > Input Monitoring and enable it
+   for Remote Assist only if required. This may allow the application to
+   observe local input. Do not grant unrelated apps access.
+
+After changing a permission, disconnect the session, quit Remote Assist
+completely and reopen the installed application. Restart the Mac if macOS
+requires it. For outgoing-only access to another device, do not grant
+incoming control or screen capture permissions merely as a precaution.
+
+4. Attended connection test
+- On the Mac, open Remote Assist and confirm Security > Permissions permits
+  keyboard/mouse control for this attended session (not view-only).
+- Keep click approval enabled; the local user must accept each connection.
+- Connect from the other computer and explicitly accept on the Mac.
+- Verify the desktop is visible, mouse can select items and keyboard can
+  enter harmless test text. End the session using Disconnect.
+- Do not disclose connection passwords or set up unattended access for
+  this pilot.
+
+5. Troubleshooting
+- If screen sharing works but the remote mouse and keyboard do not, check
+  Device Control & Data Access / Accessibility first, not just Show remote
+  cursor. Confirm the receiving application's keyboard permission is
+  enabled and the connecting device is not in View mode.
+- If the permission is listed as enabled but does not take effect, quit
+  Remote Assist, remove ONLY that application's permission entry, add the
+  installed application again and restart if necessary.
+- Do not grant Full Disk Access or change general macOS security settings
+  to solve a remote mouse or keyboard problem.
+- Report the macOS version, architecture, Remote Assist version and the
+  observed error. Do not send passwords or private signing credentials.
+
+Pilot note (2 January 2027): the Apple Silicon 0.1.01 build was tested by
+the owner in both directions with a Windows PC. Windows-to-Mac screen
+sharing worked initially, while allowing RustDesk in Device Control and
+Data Access resolved mouse and keyboard control. Bidirectional mouse
+and keyboard control was subsequently confirmed. Intel Mac runtime
+testing and tests on other macOS versions remain outstanding.
+
+Upstream reference: https://rustdesk.com/docs/en/client/mac/
+Apple privacy and control settings:
+https://support.apple.com/guide/mac-help/allow-accessibility-apps-to-access-your-mac-mh43185/mac
+
+TRIGGRA Remote Assist is separate from the existing TRIGGRA Kick and
+Twitch application and is based on RustDesk.
