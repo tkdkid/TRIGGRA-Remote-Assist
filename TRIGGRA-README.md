@@ -46,6 +46,14 @@ Perform that verification before signing/notarising and again on the final stapl
 
 The owner confirmed bidirectional control between Windows and the signed Apple Silicon 0.1.01 Mac pilot on 2 January 2027 after authorising Device Control & Data Access. Intel runtime and other cross-platform/network combinations remain pending. No existing TRIGGRA Kick/Twitch packaging or settings are involved.
 
+## macOS pilot 0.1.02
+
+The 0.1.02 macOS pilot is a packaging and instruction update to the tested 0.1.01 pilot. Both Intel and Apple Silicon build inputs include the installation guide and check it inside each DMG. The upstream RustDesk engine remains 1.5.5; 0.1.02 is the Remote Assist pilot version label used for CI artifacts and the final signed Mac bundle.
+
+The `triggra-pilot-0.1.02` branch supports a Mac-only run (shared build input `build-windows: false`). The separate Mac pilot workflow builds both architectures without using signing secrets, creating a public release, or publishing update metadata. Windows development remains separate; the shared manual workflow retains its Windows build option and labels 0.1.02 artifacts when used on this branch.
+
+Use the existing locally secured Developer ID Application signing and notarisation process to produce the final 0.1.02 DMGs. Keep the installation guide in the staged image and verify it after stapling. Do not re-use the old 0.1.01 archive digests or overwrite its signed pilot installers. Re-test Mac-to-Windows and Windows-to-Mac after the new installation. Intel runtime and Mac-to-Mac testing remain outstanding.
+
 ## Licence
 Retain the AGPL-3.0 licence and all upstream copyright notices; provide corresponding source for any modified distributed binaries as required by the licence. The patch is intended as an AGPL-3.0 modification; no third-party signing keys or paid custom-client generator features are used.
 

@@ -3,9 +3,14 @@ on:
   workflow_dispatch:
     inputs:
       build_macos:
-        description: Also build both macOS architectures
+        description: Build both macOS architectures
         required: false
         default: false
+        type: boolean
+      build_windows:
+        description: Build Windows x64
+        required: false
+        default: true
         type: boolean
 permissions:
   contents: read
@@ -17,3 +22,5 @@ jobs:
       upload-tag: pilot
       publish-update-metadata: false
       build-macos: ${{ inputs.build_macos }}
+      build-windows: ${{ inputs.build_windows }}
+      pilot-version: "0.1.02"

@@ -12,6 +12,12 @@ on:
       build-macos:
         type: boolean
         default: false
+      build-windows:
+        type: boolean
+        default: true
+      pilot-version:
+        type: string
+        default: "0.1.02"
       publish-update-metadata:
         type: boolean
         default: false
@@ -127,6 +133,7 @@ jobs:
       use-cache: ${{ !inputs.upload-artifact }}
 
   build-RustDeskTempTopMostWindow:
+    if: ${{ inputs.build-windows }}
     needs: [validate-update-metadata-keys]
     uses: ./.github/workflows/third-party-RustDeskTempTopMostWindow.yml
     strategy:
@@ -145,6 +152,7 @@ jobs:
       target_version: Windows10
 
   build-for-windows-flutter:
+    if: ${{ inputs.build-windows }}
     name: ${{ matrix.job.target }}
     needs: [build-RustDeskTempTopMostWindow, generate-bridge]
     runs-on: ${{ matrix.job.os }}
@@ -529,7 +537,7 @@ jobs:
         if: env.UPLOAD_ARTIFACT == 'true' && env.PUBLISH_UPDATE_METADATA == 'false'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: triggra-remote-assist-0.1.01-windows-${{ matrix.job.arch }}-unsigned
+          name: triggra-remote-assist-${{ inputs.pilot-version }}-windows-${{ matrix.job.arch }}-unsigned
           path: |
             ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
             ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
@@ -879,7 +887,8 @@ jobs:
         if: env.UPLOAD_ARTIFACT == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: triggra-remote-assist-0.1.01-macos-${{ matrix.job.arch }}-unsigned
+          name: triggra-remote-assist-${{ inputs.pilot-version }}-macos-${{ matrix.job.arch }}-unsigned
+          retention-days: 14
           path: rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.dmg # can not upload the directory directly or tar.gz, which destroy the link structure, causing the codesign failed
 
       - name: Codesign app and create signed dmg

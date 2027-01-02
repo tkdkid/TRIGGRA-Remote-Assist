@@ -1,0 +1,23 @@
+name: TRIGGRA Remote Assist macOS 0.1.02
+on:
+  push:
+    branches:
+      - triggra-pilot-0.1.02
+    paths:
+      - .github/workflows/triggra-macos-pilot-0.1.02.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: triggra-remote-assist-macos-0.1.02
+  cancel-in-progress: false
+jobs:
+  desktop:
+    uses: ./.github/workflows/triggra-desktop-build.yml
+    with:
+      upload-artifact: true
+      upload-tag: pilot
+      publish-update-metadata: false
+      build-macos: true
+      build-windows: false
+      pilot-version: "0.1.02"

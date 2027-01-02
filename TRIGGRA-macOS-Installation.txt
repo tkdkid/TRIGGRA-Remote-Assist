@@ -16,7 +16,7 @@ Intel and Apple Silicon
 - Open the DMG and drag the application into Applications. Launch that copy,
   rather than running it from the mounted disk image.
 - In Finder and macOS permission lists the pilot may appear as RustDesk,
-  RustDesk.app or TRIGGRA Remote Assist. The signed 0.1.01 pilot has the bundle
+  RustDesk.app or TRIGGRA Remote Assist. The signed Remote Assist pilot uses the bundle
   identifier com.seatonsoftware.triggra.remoteassist.
 - Leave the existing TRIGGRA Kick and Twitch application, its settings,
   certificates and permissions unchanged.
